@@ -1,26 +1,41 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 320" role="img" aria-label="Purr Verify MCP">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 420" width="1200" height="420" fill="none">
   <defs>
-    <linearGradient id="mark" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" stop-color="#14b8a6"/>
-      <stop offset="0.55" stop-color="#2563eb"/>
-      <stop offset="1" stop-color="#7c3aed"/>
+    <radialGradient id="glow" cx="50%" cy="22%" r="65%">
+      <stop offset="0%" stop-color="#0A84FF" stop-opacity="0.18"/>
+      <stop offset="60%" stop-color="#0B0B0D" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="squircleBg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#2C2C2E"/>
+      <stop offset="100%" stop-color="#161618"/>
     </linearGradient>
-    <filter id="soft" x="-20%" y="-20%" width="140%" height="140%">
-      <feDropShadow dx="0" dy="18" stdDeviation="18" flood-color="#0f172a" flood-opacity="0.16"/>
-    </filter>
+    <linearGradient id="squircleStroke" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.26"/>
+      <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0.06"/>
+    </linearGradient>
+    <linearGradient id="checkGrad" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#F5F5F7"/>
+      <stop offset="100%" stop-color="#B8BCC4"/>
+    </linearGradient>
   </defs>
-  <rect width="1200" height="320" rx="44" fill="#f8fafc"/>
-  <g filter="url(#soft)">
-    <rect x="64" y="54" width="212" height="212" rx="52" fill="#0f172a"/>
-    <path d="M170 88l72 28v50c0 54-30 89-72 111-42-22-72-57-72-111v-50l72-28z" fill="url(#mark)"/>
-    <path d="M132 166l27 27 55-62" fill="none" stroke="#fff" stroke-width="18" stroke-linecap="round" stroke-linejoin="round"/>
-    <circle cx="220" cy="214" r="10" fill="#fff" opacity="0.9"/>
-    <circle cx="244" cy="214" r="10" fill="#fff" opacity="0.7"/>
+
+  <rect width="1200" height="420" rx="24" fill="#0B0B0D"/>
+  <rect width="1200" height="420" rx="24" fill="url(#glow)"/>
+  <rect x="0.75" y="0.75" width="1198.5" height="418.5" rx="23.25" stroke="#FFFFFF" stroke-opacity="0.08" stroke-width="1.5"/>
+
+  <!-- Centered Apple macOS Squircle Emblem -->
+  <g transform="translate(524, 62)">
+    <rect width="152" height="152" rx="34" fill="url(#squircleBg)" stroke="url(#squircleStroke)" stroke-width="1.5"/>
+    <path d="M76 8V42M76 110V144M8 76H36M116 76H144" stroke="#FFFFFF" stroke-opacity="0.16" stroke-width="2" stroke-linecap="round"/>
+    <path d="M52 14V34L62 44" stroke="#0A84FF" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+    <circle cx="52" cy="14" r="3.5" fill="#0A84FF"/>
+    <path d="M100 138V118L90 108" stroke="#0A84FF" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+    <circle cx="100" cy="138" r="3.5" fill="#0A84FF"/>
+    <path d="M14 96H34L44 86" stroke="#0A84FF" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+    <circle cx="14" cy="96" r="3.5" fill="#0A84FF"/>
+    <path d="M46 78L67 99L108 54" stroke="url(#checkGrad)" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"/>
+    <circle cx="108" cy="54" r="5" fill="#0A84FF"/>
   </g>
-  <text x="326" y="145" fill="#0f172a" font-family="Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif" font-size="76" font-weight="800" letter-spacing="-2">Purr Verify</text>
-  <text x="329" y="207" fill="#475569" font-family="Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif" font-size="34" font-weight="500">Private MCP verification and operator runtime</text>
-  <g transform="translate(988 78)">
-    <rect width="132" height="58" rx="29" fill="#e2e8f0"/>
-    <text x="66" y="38" text-anchor="middle" fill="#0f172a" font-family="Inter, ui-sans-serif, system-ui, sans-serif" font-size="25" font-weight="800" letter-spacing="1.5">MCP</text>
-  </g>
+
+  <text x="600" y="274" text-anchor="middle" fill="#F5F5F7" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Helvetica Neue', Arial, sans-serif" font-size="52" font-weight="600" letter-spacing="-1.2">Veriflow MCP</text>
+  <text x="600" y="318" text-anchor="middle" fill="#98989D" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Helvetica Neue', Arial, sans-serif" font-size="21" font-weight="400" letter-spacing="0.1">Private Verification &amp; Operator Runtime for AI Agents</text>
 </svg>
