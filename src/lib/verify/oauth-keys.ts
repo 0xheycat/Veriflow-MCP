@@ -3,6 +3,7 @@ import {
   createPrivateKey,
   createPublicKey,
   generateKeyPairSync,
+  hkdfSync,
   sign,
   verify,
   type KeyObject,
@@ -24,6 +25,9 @@ interface VerificationKeyConfig {
   public_key?: unknown;
 }
 
+// RFC 8410 ASN.1 DER prefix for a 32-byte Ed25519 PKCS#8 private key seed.
+const ED25519_PKCS8_PREFIX = Buffer.from("302e020100300506032b657004220420", "hex");
+
 function envKey(name: string): string {
   return process.env[name]?.trim() || "";
 }
@@ -41,6 +45,16 @@ function assertEd25519(key: KeyObject, name: string): void {
 function derivedKeyId(publicKey: KeyObject): string {
   const der = publicKey.export({ format: "der", type: "spki" });
   return `ed25519-${createHash("sha256").update(der).digest("base64url").slice(0, 22)}`;
+}
+
+function deriveEd25519FromSecret(secret: string): { privateKey: KeyObject; publicKey: KeyObject } {
+  const seed = Buffer.from(
+    hkdfSync("sha256", Buffer.from(secret, "utf8"), "veriflow-mcp-oauth-ed25519", "pkcs8-seed-v2", 32)
+  );
+  const pkcs8Der = Buffer.concat([ED25519_PKCS8_PREFIX, seed]);
+  const privateKey = createPrivateKey({ key: pkcs8Der, format: "der", type: "pkcs8" });
+  const publicKey = createPublicKey(privateKey);
+  return { privateKey, publicKey };
 }
 
 function samePublicKey(a: KeyObject, b: KeyObject): boolean {
@@ -89,7 +103,16 @@ function loadOAuthKeySet(): OAuthKeySet {
   const configuredPublicPem = envKey("OAUTH_PUBLIC_KEY");
   const configuredKid = envKey("OAUTH_ACTIVE_KEY_ID");
   const additionalRaw = envKey("OAUTH_VERIFICATION_PUBLIC_KEYS");
-  const fingerprint = [privatePem, configuredPublicPem, configuredKid, additionalRaw, process.env.NODE_ENV, process.env.OAUTH_ALLOW_EPHEMERAL_KEYS].join("\0");
+  const verifyToken = envKey("VERIFY_TOKEN");
+  const fingerprint = [
+    privatePem,
+    configuredPublicPem,
+    configuredKid,
+    additionalRaw,
+    privatePem ? "" : verifyToken,
+    process.env.NODE_ENV,
+    process.env.OAUTH_ALLOW_EPHEMERAL_KEYS,
+  ].join("\0");
   if (cachedKeySet && cachedFingerprint === fingerprint) return cachedKeySet;
 
   let privateKey: KeyObject;
@@ -106,16 +129,18 @@ function loadOAuthKeySet(): OAuthKeySet {
         throw new Error("OAUTH_PUBLIC_KEY does not match OAUTH_PRIVATE_KEY");
       }
     }
-  } else {
-    if (configuredPublicPem) {
-      throw new Error("OAUTH_PRIVATE_KEY is required when OAUTH_PUBLIC_KEY is configured");
-    }
-    if (!allowEphemeralKeys()) {
-      throw new Error("OAUTH_PRIVATE_KEY is required in production; ephemeral OAuth keys are disabled");
-    }
+  } else if (configuredPublicPem) {
+    throw new Error("OAUTH_PRIVATE_KEY is required when OAUTH_PUBLIC_KEY is configured");
+  } else if (verifyToken && process.env.OAUTH_ALLOW_EPHEMERAL_KEYS !== "true") {
+    const derived = deriveEd25519FromSecret(verifyToken);
+    privateKey = derived.privateKey;
+    publicKey = derived.publicKey;
+  } else if (allowEphemeralKeys()) {
     const generated = generateKeyPairSync("ed25519");
     privateKey = generated.privateKey;
     publicKey = generated.publicKey;
+  } else {
+    throw new Error("Configure VERIFY_TOKEN or OAUTH_PRIVATE_KEY before using OAuth in production");
   }
 
   const kid = configuredKid || derivedKeyId(publicKey);

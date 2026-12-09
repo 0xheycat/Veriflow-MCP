@@ -46,7 +46,7 @@ export function oauthProtectedResourceMetadata(req: NextRequest): Record<string,
 
   return {
     resource: mcpResourceUrl(req),
-    resource_name: process.env.OAUTH_RESOURCE_NAME || "Purr Verify MCP",
+    resource_name: process.env.OAUTH_RESOURCE_NAME || "Veriflow MCP",
     bearer_methods_supported: ["header"],
     scopes_supported: scopes,
     authorization_servers: authorizationServers,
@@ -55,7 +55,7 @@ export function oauthProtectedResourceMetadata(req: NextRequest): Record<string,
 }
 
 export function oauthAuthenticateHeaders(req: NextRequest, reason?: string): Headers {
-  const realm = process.env.OAUTH_REALM || "purr-verify-mcp";
+  const realm = process.env.OAUTH_REALM || "veriflow-mcp";
   const parts = [
     `Bearer realm="${headerSafe(realm)}"`,
     `resource_metadata="${headerSafe(oauthResourceMetadataUrl(req))}"`,
