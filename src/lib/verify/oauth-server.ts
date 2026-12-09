@@ -15,6 +15,7 @@ import {
   findOAuthDynamicClient,
   registerOAuthDynamicClient,
 } from "./oauth-clients";
+import { renderVeriflowConsentPage } from "./oauth-ui";
 
 interface AuthorizationCodePayload {
   typ: "oauth_code";
@@ -106,7 +107,12 @@ function defaultClientId(): string {
 }
 
 function ownerCode(): string {
-  return process.env.OAUTH_OWNER_CODE || process.env.OAUTH_ADMIN_CODE || "";
+  return (
+    process.env.OAUTH_OWNER_CODE ||
+    process.env.OAUTH_ADMIN_CODE ||
+    process.env.VERIFY_TOKEN ||
+    ""
+  );
 }
 
 function tokenTtlSeconds(): number {
@@ -303,45 +309,60 @@ export async function validateAuthorizeParams(
   return "";
 }
 
-function escapeHtml(value: string): string {
-  return value
-    .replaceAll("&", "&amp;")
-    .replaceAll("<", "&lt;")
-    .replaceAll(">", "&gt;")
-    .replaceAll('"', "&quot;")
-    .replaceAll("'", "&#39;");
+function resolveApprovedScopes(
+  params: URLSearchParams,
+  requestedScope: string
+): { ok: boolean; scope?: string; selected?: string[]; reason?: string } {
+  const requestedList = splitList(requestedScope);
+  const approvedValues = params.getAll("approved_scopes").map((v) => v.trim()).filter(Boolean);
+  if (approvedValues.length === 0) {
+    if (params.get("decision") === "approve") {
+      return { ok: false, selected: [], reason: "Select at least one permission to continue." };
+    }
+    return { ok: true, scope: requestedList.join(" "), selected: requestedList };
+  }
+  const requestedSet = new Set(requestedList);
+  const clamped = [...new Set(approvedValues)].filter((s) => requestedSet.has(s));
+  if (clamped.length === 0) {
+    return { ok: false, selected: [], reason: "Select at least one permission to continue." };
+  }
+  return { ok: true, scope: clamped.join(" "), selected: clamped };
 }
 
 function renderAuthorizePage(
   params: URLSearchParams,
   req: NextRequest,
-  error = ""
+  nonce: string,
+  error = "",
+  selectedScopes?: string[]
 ): string {
-  const fields = [
-    "response_type",
-    "client_id",
-    "redirect_uri",
-    "scope",
-    "state",
-    "code_challenge",
-    "code_challenge_method",
-    "resource",
-  ];
-  const hidden = fields
-    .map(
-      (key) =>
-        `<input type="hidden" name="${key}" value="${escapeHtml(params.get(key) || "")}">`
-    )
-    .join("\n");
-  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Purr Verify MCP OAuth</title><style>body{font-family:system-ui,-apple-system,Segoe UI,sans-serif;background:#09090b;color:#fafafa;display:grid;place-items:center;min-height:100vh;margin:0;padding:24px}main{width:min(440px,100%);background:#18181b;border:1px solid #3f3f46;border-radius:18px;padding:24px;box-shadow:0 18px 60px #0008}h1{font-size:20px;margin:0 0 8px}p{color:#d4d4d8;line-height:1.5}code{color:#fbbf24;word-break:break-all}input,button{width:100%;box-sizing:border-box;border-radius:10px;border:1px solid #52525b;background:#09090b;color:#fafafa;padding:12px;font-size:15px}button{margin-top:12px;background:#22c55e;border:0;font-weight:700;cursor:pointer}.err{color:#fca5a5}.muted{font-size:13px;color:#a1a1aa}</style></head><body><main><h1>Authorize Purr Verify MCP</h1><p>An MCP client is requesting access to <code>${escapeHtml(oauthResourceUrl(req))}</code>.</p><p class="muted">Client: <code>${escapeHtml(params.get("client_id") || "")}</code><br>Scopes: <code>${escapeHtml(params.get("scope") || supportedOauthScopes().join(" "))}</code></p>${error ? `<p class="err">${escapeHtml(error)}</p>` : ""}<form method="post" action="/oauth/authorize">${hidden}<label>Owner approval code</label><input type="password" name="owner_code" autocomplete="current-password" required autofocus><button type="submit">Authorize MCP Client</button></form></main></body></html>`;
+  const normalized = normalizeRequestedOauthScope(params.get("scope") || "");
+  const requestedScopes = normalized.ok && normalized.scope
+    ? splitList(normalized.scope)
+    : supportedOauthScopes();
+  return renderVeriflowConsentPage({
+    params,
+    resourceUrl: oauthResourceUrl(req),
+    requestedScopes,
+    selectedScopes,
+    nonce,
+    error,
+  });
 }
 
-function html(body: string, status = 200): Response {
+function html(body: string, status = 200, nonce = ""): Response {
+  const csp = nonce
+    ? `default-src 'none'; style-src 'nonce-${nonce}'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'`
+    : "default-src 'none'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'";
   return new Response(body, {
     status,
     headers: {
       "Content-Type": "text/html; charset=utf-8",
       "Cache-Control": "no-store",
+      "Content-Security-Policy": csp,
+      "X-Frame-Options": "DENY",
+      "X-Content-Type-Options": "nosniff",
+      "Referrer-Policy": "no-referrer",
     },
   });
 }
@@ -389,16 +410,18 @@ export function oauthAuthorizationServerMetadata(
 export async function handleAuthorize(req: NextRequest): Promise<Response> {
   if (!ownerCode()) {
     return html(
-      "<h1>OAuth setup required</h1><p>Set OAUTH_OWNER_CODE before using OAuth.</p>",
+      "<h1>OAuth setup required</h1><p>Set VERIFY_TOKEN or OAUTH_OWNER_CODE before using OAuth.</p>",
       500
     );
   }
+  const nonce = randomBytes(16).toString("base64url");
   if (req.method === "GET") {
     const url = new URL(req.url);
     const error = await validateAuthorizeParams(url.searchParams, req);
     return html(
-      renderAuthorizePage(url.searchParams, req, error),
-      error ? 400 : 200
+      renderAuthorizePage(url.searchParams, req, nonce, error),
+      error ? 400 : 200,
+      nonce
     );
   }
   if (req.method !== "POST") {
@@ -406,13 +429,17 @@ export async function handleAuthorize(req: NextRequest): Promise<Response> {
   }
   const params = await readOAuthParams(req);
   const error = await validateAuthorizeParams(params, req);
-  if (error) return html(renderAuthorizePage(params, req, error), 400);
-  if (!safeEqual(params.get("owner_code") || "", ownerCode())) {
-    return html(
-      renderAuthorizePage(params, req, "Invalid owner approval code."),
-      401
-    );
+  if (error) return html(renderAuthorizePage(params, req, nonce, error), 400, nonce);
+
+  if (params.get("decision") === "deny") {
+    const denied = new URL(params.get("redirect_uri") || "");
+    denied.searchParams.set("error", "access_denied");
+    denied.searchParams.set("error_description", "User cancelled authorization.");
+    const state = params.get("state");
+    if (state) denied.searchParams.set("state", state);
+    return NextResponse.redirect(denied.toString(), 303);
   }
+
   const normalizedScope = normalizeRequestedOauthScope(
     params.get("scope") || ""
   );
@@ -421,9 +448,38 @@ export async function handleAuthorize(req: NextRequest): Promise<Response> {
       renderAuthorizePage(
         params,
         req,
+        nonce,
         normalizedScope.reason || "Invalid scope"
       ),
-      400
+      400,
+      nonce
+    );
+  }
+  const approved = resolveApprovedScopes(params, normalizedScope.scope);
+  if (!approved.ok || !approved.scope) {
+    return html(
+      renderAuthorizePage(
+        params,
+        req,
+        nonce,
+        approved.reason || "Select at least one permission to continue.",
+        approved.selected
+      ),
+      400,
+      nonce
+    );
+  }
+  if (!safeEqual(params.get("owner_code") || "", ownerCode())) {
+    return html(
+      renderAuthorizePage(
+        params,
+        req,
+        nonce,
+        "Invalid passcode. Check VERIFY_TOKEN or OAUTH_OWNER_CODE.",
+        approved.selected
+      ),
+      401,
+      nonce
     );
   }
   const now = Math.floor(Date.now() / 1000);
@@ -431,7 +487,7 @@ export async function handleAuthorize(req: NextRequest): Promise<Response> {
     typ: "oauth_code",
     client_id: params.get("client_id") || "",
     redirect_uri: params.get("redirect_uri") || "",
-    scope: normalizedScope.scope,
+    scope: approved.scope,
     resource: params.get("resource") || "",
     code_challenge: params.get("code_challenge") || "",
     jti: randomBytes(16).toString("base64url"),
@@ -514,7 +570,7 @@ async function handleAuthorizationCodeGrant(
     );
   }
   const verifier = params.get("code_verifier") || "";
-  if (!verifier || sha256Base64url(verifier) !== entry.code_challenge) {
+  if (!verifier || !safeEqual(sha256Base64url(verifier), entry.code_challenge)) {
     return oauthJson(
       {
         error: "invalid_grant",

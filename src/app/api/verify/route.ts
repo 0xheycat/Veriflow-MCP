@@ -80,7 +80,9 @@ export async function POST(req: NextRequest) {
   );
 }
 
-export async function GET() {
+export async function GET(req: NextRequest) {
+  const auth = await checkAuth(req);
+  if (!auth.ok) return unauthorized(auth.reason || "unauthorized");
   // Convenience: GET /api/verify returns recent jobs (alias of /api/jobs).
   const { listHistoryJobs, loadPersisted } = await import("@/lib/verify/store");
   await loadPersisted();

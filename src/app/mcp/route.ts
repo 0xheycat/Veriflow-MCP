@@ -85,6 +85,25 @@ const TOOL_SCOPE: Record<string, string> = {
   cancel_verification_job: "verify:run",
   create_share_link: "verify:share",
   revoke_share_links: "verify:share",
+  purr_browser_doctor: "verify:read",
+  purr_work_sessions: "verify:read",
+  purr_work_session_status: "verify:read",
+  purr_work_session_snapshot: "verify:read",
+  purr_work_session_screenshot: "verify:read",
+  purr_work_session_inspect: "verify:read",
+  purr_work_session_diagnostics: "verify:read",
+  purr_work_session_artifacts: "verify:read",
+  purr_work_session_operation_status: "verify:read",
+  purr_list_server_env_aliases: "verify:read",
+  purr_list_server_env_profiles: "verify:read",
+  purr_work_session_start: "verify:run",
+  purr_work_session_act: "verify:run",
+  purr_work_session_close: "verify:run",
+  purr_work_session_force_close: "verify:run",
+  purr_work_session_operation_cancel: "verify:run",
+  auth_status: "verify:read",
+  debug_status: "verify:read",
+  debug_last_errors: "verify:read",
 };
 
 function missingOAuthScope(messages: McpMessage[], scopes?: string[]): { tool: string; scope: string } | null {
@@ -93,8 +112,8 @@ function missingOAuthScope(messages: McpMessage[], scopes?: string[]): { tool: s
   for (const message of messages) {
     if (message.method !== "tools/call") continue;
     const tool = message.params?.name || "";
-    const required = TOOL_SCOPE[tool];
-    if (required && !granted.has(required)) return { tool, scope: required };
+    const required = TOOL_SCOPE[tool] ?? "verify:run";
+    if (!granted.has(required)) return { tool, scope: required };
   }
   return null;
 }
@@ -138,9 +157,14 @@ function debugToolResponse(req: NextRequest, message: McpMessage, requestId: str
     return rpcResult(message.id ?? null, { content: [toText(verifyDebugStatus(requestId))], isError: false });
   }
   if (name === "debug_last_errors") {
-    return rpcResult(message.id ?? null, {
-      content: [toText({ requestId, service: "purr-verify-mcp", errors: recentVerifyDebugErrors(Number(args.limit) || 20) })],
-      isError: false,
+    return checkAuth(req).then((auth) => {
+      if (!auth.ok) {
+        return rpcError(message.id ?? null, -32001, `Unauthorized: ${auth.reason || "Unauthorized"}`);
+      }
+      return rpcResult(message.id ?? null, {
+        content: [toText({ requestId, service: "purr-verify-mcp", errors: recentVerifyDebugErrors(Number(args.limit) || 20) })],
+        isError: false,
+      });
     });
   }
   if (name === "auth_status") {
