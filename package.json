@@ -7,11 +7,11 @@
   "author": "0xheycat",
   "repository": {
     "type": "git",
-    "url": "https://github.com/0xheycat/Purr-Verify-MCP.git"
+    "url": "https://github.com/0xheycat/Veriflow-MCP.git"
   },
-  "homepage": "https://github.com/0xheycat/Purr-Verify-MCP",
+  "homepage": "https://github.com/0xheycat/Veriflow-MCP",
   "bugs": {
-    "url": "https://github.com/0xheycat/Purr-Verify-MCP/issues"
+    "url": "https://github.com/0xheycat/Veriflow-MCP/issues"
   },
   "keywords": [
     "veriflow-mcp",

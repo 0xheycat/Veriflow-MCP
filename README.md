@@ -6,7 +6,7 @@
 
 **Self-hosted verification, browser QA, and VPS operator runtime for AI agents.**
 
-[![Version](https://img.shields.io/badge/version-2.0.0-0A84FF?style=flat-square)](https://github.com/0xheycat/Purr-Verify-MCP/releases)
+[![Version](https://img.shields.io/badge/version-2.0.0-0A84FF?style=flat-square)](https://github.com/0xheycat/Veriflow-MCP/releases)
 [![Tools](https://img.shields.io/badge/MCP_Tools-47-1C1C1E?style=flat-square&labelColor=0B0B0D)](#mcp-tools-47)
 [![OAuth 2.1](https://img.shields.io/badge/OAuth_2.1-PKCE_S256_%2B_Ed25519-30D158?style=flat-square&labelColor=0B0B0D)](#oauth-21--security)
 [![Runtime](https://img.shields.io/badge/runtime-Bun_1.3_%2B_Next.js_16-1C1C1E?style=flat-square&labelColor=0B0B0D)](#deploy)
@@ -30,8 +30,8 @@ Built for single-owner self-hosting—**one required environment variable (`VERI
 ## Quickstart
 
 ```bash
-git clone https://github.com/0xheycat/Purr-Verify-MCP.git
-cd Purr-Verify-MCP
+git clone https://github.com/0xheycat/Veriflow-MCP.git
+cd Veriflow-MCP
 cp .env.example .env   # set VERIFY_TOKEN
 bun install --frozen-lockfile
 bun run dev

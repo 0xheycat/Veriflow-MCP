@@ -4,7 +4,7 @@ Thanks for helping build **Purr Verify MCP** — a self-hosted verification runt
 
 ## Ways to contribute
 
-- 🐛 **Fix bugs** — start with [`good first issue`](https://github.com/0xheycat/Purr-Verify-MCP/labels/good%20first%20issue).
+- 🐛 **Fix bugs** — start with [`good first issue`](https://github.com/0xheycat/Veriflow-MCP/labels/good%20first%20issue).
 - 🧪 **New verification checks** — more languages, frameworks, or CI signals.
 - 🔌 **MCP tools** — extend the tool surface for agents.
 - 📝 **Docs** — setup guides, self-hosting on new platforms.
@@ -12,8 +12,8 @@ Thanks for helping build **Purr Verify MCP** — a self-hosted verification runt
 ## Getting started
 
 ```bash
-git clone https://github.com/0xheycat/Purr-Verify-MCP
-cd Purr-Verify-MCP
+git clone https://github.com/0xheycat/Veriflow-MCP
+cd Veriflow-MCP
 bun install       # or: npm install
 bun run dev
 ```
@@ -31,4 +31,4 @@ Never commit secrets. For vulnerabilities, see [SECURITY.md](SECURITY.md).
 
 ## Code of Conduct
 
-By participating you agree to our [Code of Conduct](CODE_OF_CONDUCT.md). Questions? Open a [Discussion](https://github.com/0xheycat/Purr-Verify-MCP/discussions).
+By participating you agree to our [Code of Conduct](CODE_OF_CONDUCT.md). Questions? Open a [Discussion](https://github.com/0xheycat/Veriflow-MCP/discussions).
