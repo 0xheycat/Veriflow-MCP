@@ -52,7 +52,7 @@ local-*
 dev.log
 server.log
 
-# Purr Verify MCP runtime artifacts (created at runtime, never committed)
+# Veriflow MCP runtime artifacts (created at runtime, never committed)
 .verify-workspaces/
 .verify-data/
 
@@ -70,3 +70,9 @@ Caddyfile
 examples/
 mini-services/
 skills/
+
+# Local SQLite database files
+db/*.db
+db/*.db-journal
+db/*.db-wal
+db/*.db-shm

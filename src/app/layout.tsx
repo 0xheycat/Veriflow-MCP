@@ -16,19 +16,19 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Purr Verify MCP | Private Operator Runtime",
+  title: "Veriflow MCP — Verification & Operator Runtime",
   description:
-    "Private MCP verification and operator runtime for coding agents. Run fresh clone checks, local VPS verification, server-owned env profiles, durable jobs, and redacted evidence.",
+    "Self-hosted MCP verification, browser QA, and VPS operator runtime for AI agents with durable jobs, server-owned env profiles, and redacted evidence.",
   keywords: [
-    "Purr Verify MCP",
+    "Veriflow MCP",
     "verification runner",
-    "private operator runtime",
+    "operator runtime",
     "MCP",
     "JSON-RPC",
-    "server env profiles",
+    "OAuth 2.1",
     "Bun",
   ],
-  authors: [{ name: "Purr Verify MCP" }],
+  authors: [{ name: "0xheycat" }],
   icons: {
     icon: "/logo.svg",
   },
@@ -46,7 +46,7 @@ export default function RootLayout({
       >
         <ThemeProvider
           attribute="class"
-          defaultTheme="system"
+          defaultTheme="dark"
           enableSystem
           disableTransitionOnChange
         >
